@@ -1,0 +1,105 @@
+{
+  "app": {
+    "name": "KB Navigator",
+    "baseUrl": "http://localhost:3000",
+    "trustProxy": false
+  },
+  "paths": {
+    "kbRoot": "./data/Knowledgebase",
+    "dataDir": "./data",
+    "logsDir": "./data/logs",
+    "draftsDir": "./data/drafts",
+    "sessionsDir": "./data/sessions",
+    "backupsDir": "./data/backups",
+    "auditDir": "./data/audit",
+    "flagsFile": "./data/flags.json",
+    "userPreferencesFile": "./data/user-preferences.json",
+    "versionsFile": "./data/versions.json",
+    "approvalsFile": "./data/approvals.json"
+  },
+  "auth": {
+    "mode": "required",
+    "rememberMeDays": 7,
+    "loginRateLimit": {
+      "windowMinutes": 15,
+      "maxAttempts": 10
+    }
+  },
+  "rateLimit": {
+    "read": {
+      "windowSeconds": 60,
+      "maxRequests": 240
+    },
+    "search": {
+      "windowSeconds": 60,
+      "maxRequests": 90
+    },
+    "adminWrite": {
+      "windowSeconds": 60,
+      "maxRequests": 120
+    }
+  },
+  "security": {
+    "sessionSecret": "",
+    "bcryptRounds": 12
+  },
+  "locks": {
+    "solutionLockTtlMinutes": 30,
+    "heartbeatSeconds": 120
+  },
+  "trash": {
+    "retentionDays": 0
+  },
+  "logging": {
+    "level": "info",
+    "fileOnly": true,
+    "consoleMinimal": true,
+    "format": "plain",
+    "rotation": "daily",
+    "retentionDays": 30
+  },
+  "uploads": {
+    "maxImageBytes": 10485760,
+    "allowedImageExtensions": [
+      "png",
+      "jpg",
+      "jpeg",
+      "gif",
+      "webp"
+    ]
+  },
+  "passwordPolicy": {
+    "minLength": 8,
+    "requireCategories": 3,
+    "categories": [
+      "lower",
+      "upper",
+      "number",
+      "symbol"
+    ],
+    "allowedSymbols": "`~!@#$%^&*()-=_+[]\\{}|;':\\\",./<>?"
+  },
+  "sessionStore": {
+    "retries": 1,
+    "reapIntervalSeconds": 3600,
+    "quietLogs": true
+  },
+  "backups": {
+    "uploadMaxBytes": 524288000,
+    "autoRestartOnRestore": true,
+    "schedulerTickSeconds": 30,
+    "maxRunHistory": 5000
+  },
+  "audit": {
+    "retentionDays": 180,
+    "pruneIntervalHours": 24
+  },
+  "content": {
+    "allowExternalImages": false
+  },
+  "approvals": {
+    "maxResolvedHistory": 2000,
+    "maxInlineImageBytes": 10485760,
+    "maxInlineTotalBytes": 52428800
+  }
+}

@@ -1,0 +1,24 @@
+services:
+  kbnavigator:
+    image: ${KBNAVIGATOR_IMAGE:?Set KBNAVIGATOR_IMAGE to the image listed in the release notes}
+    platform: linux/amd64
+    environment:
+      NODE_ENV: production
+      AUTH_MODE: required
+      SESSION_SECRET: ${SESSION_SECRET:?Set a private SESSION_SECRET}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+    ports:
+      - "127.0.0.1:${KBNAVIGATOR_PORT:-3000}:3000"
+    volumes:
+      - kbn_data:/app/data
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,mode=1777
+    restart: unless-stopped
+
+volumes:
+  kbn_data:

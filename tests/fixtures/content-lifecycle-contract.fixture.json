@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "owner": { "accountId": "acct-owner", "role": "owner" },
+  "articles": [
+    {
+      "articleId": "art-network-vpn",
+      "currentPath": "Network/Remote access/VPN connection",
+      "title": "Connect to the VPN",
+      "state": "published",
+      "revisionId": "rev-vpn-003",
+      "restrictions": ["flag-network", "flag-remote"],
+      "attachments": ["asset-vpn-guide"],
+      "links": [{ "targetArticleId": "art-network-reset" }],
+      "history": ["rev-vpn-001", "rev-vpn-002", "rev-vpn-003"]
+    },
+    {
+      "articleId": "art-network-reset",
+      "currentPath": "Network/Remote access/Reset VPN credentials",
+      "title": "Reset VPN credentials",
+      "state": "published",
+      "revisionId": "rev-reset-001",
+      "restrictions": ["flag-network", "flag-remote"],
+      "attachments": [],
+      "links": [],
+      "history": ["rev-reset-001"]
+    }
+  ],
+  "attachments": [
+    {
+      "attachmentId": "asset-vpn-guide",
+      "ownerArticleId": "art-network-vpn",
+      "filename": "vpn-guide.png",
+      "contentHash": "fixture-only-hash"
+    }
+  ],
+  "revisions": [
+    {
+      "revisionId": "rev-vpn-001",
+      "articleId": "art-network-vpn",
+      "state": "published",
+      "authorId": "acct-author-a",
+      "restrictions": ["flag-network", "flag-remote"]
+    },
+    {
+      "revisionId": "rev-vpn-002",
+      "articleId": "art-network-vpn",
+      "state": "published",
+      "authorId": "acct-author-b",
+      "restrictions": ["flag-network", "flag-remote"]
+    },
+    {
+      "revisionId": "rev-vpn-003",
+      "articleId": "art-network-vpn",
+      "state": "published",
+      "authorId": "acct-author-a",
+      "restrictions": ["flag-network", "flag-remote"]
+    },
+    {
+      "revisionId": "rev-reset-001",
+      "articleId": "art-network-reset",
+      "state": "published",
+      "authorId": "acct-author-a",
+      "restrictions": ["flag-network", "flag-remote"]
+    }
+  ],
+  "lifecycleAssertions": {
+    "rename": "art-network-vpn keeps its articleId, asset, revisions, restrictions, and targetArticleId link",
+    "move": "art-network-vpn keeps the same retained state at a new currentPath",
+    "convert": "art-network-vpn keeps identity and retained state while node kind changes",
+    "trash": "art-network-vpn and all listed owned retained state become unavailable to ordinary readers",
+    "restore": "art-network-vpn returns with the same identity and retained state; art-network-reset link resolves",
+    "backupRestore": "all fixture identifiers and relationships are unchanged after destination reconstruction"
+  }
+}

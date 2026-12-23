@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Get a setup credential · KB Navigator</title>
+    <link href="/public/vendor/bootstrap/dist/css/bootstrap.min.css" rel="stylesheet" />
+  </head>
+  <body>
+    <main class="container py-4">
+      <h1 class="h3">Get a setup credential</h1>
+      <p>These steps need hosting administrator access. If someone else runs this installation, ask them to complete setup privately.</p>
+      <h2 class="h5 mt-4">Docker Compose</h2>
+      <ol>
+        <li>Open the running app in your browser. A fresh installation shows <strong>Setup Owner</strong>.</li>
+        <li class="mt-2">
+          Open a private interactive terminal on the Docker computer, directly or over SSH. Go to the folder containing the downloaded <code>compose.yaml</code> and run:
+          <pre class="border rounded p-2 mt-2 text-wrap"><code>docker compose exec kbnavigator node server/account-operator.js issue-setup-live</code></pre>
+        </li>
+        <li>Paste the code directly into <strong>Setup Owner</strong>. Enter your new username and password, create the account, then sign in. Keep the code private. It works once and expires after 15 minutes. If it expires, run the same command again. The app keeps running.</li>
+      </ol>
+      <h2 class="h5 mt-4">Native Linux with systemd</h2>
+      <ol>
+        <li>Use a private terminal on the installation computer. Replace the example path in the first line with the directory you chose during installation.</li>
+        <li class="mt-2">
+          Stop the service and issue the code to a private file. The block starts the service again even if issuing the code fails. Continue after the command succeeds.
+          <pre class="border rounded p-2 mt-2" style="white-space: pre-wrap;"><code>INSTALL_ROOT=/path/to/your/install
+sudo systemctl stop kbnavigator &amp;&amp; (
+  issue_status=0
+  sudo systemd-run --wait --pipe --collect --uid=kbnavigator --gid=kbnavigator \
+    --property="EnvironmentFile=$INSTALL_ROOT/kbnavigator.env" \
+    "$INSTALL_ROOT/node/bin/node" "$INSTALL_ROOT/app/server/account-operator.js" \
+    issue-setup "$INSTALL_ROOT/data/owner-setup.json" || issue_status=$?
+  sudo systemctl start kbnavigator &amp;&amp; exit "$issue_status"
+)</code></pre>
+        </li>
+        <li>Run <code>sudo cat "$INSTALL_ROOT/data/owner-setup.json"</code>. Paste only the value inside the <code>token</code> quotes into <strong>Setup Owner</strong>. Create the account and sign in.</li>
+        <li class="mt-2">Delete the private file with <code>sudo rm -- "$INSTALL_ROOT/data/owner-setup.json"</code>. If the code expires after 15 minutes, delete the old file and repeat from step 2.</li>
+      </ol>
+    </main>
+  </body>
+</html>

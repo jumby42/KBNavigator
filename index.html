@@ -1,0 +1,1457 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>KB Navigator</title>
+    <link
+      href="/public/vendor/bootstrap/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="/public/vendor/bootstrap-icons/font/bootstrap-icons.min.css"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/public/css/app.css" />
+  </head>
+  <body>
+    <a class="kbn-skip-link" href="#mainContent">Skip to main content</a>
+    <nav class="navbar navbar-expand-lg border-bottom bg-body-tertiary">
+      <div class="container-fluid gap-2 kbn-nav-shell">
+        <div class="d-flex align-items-center gap-2 flex-grow-1 kbn-nav-left">
+          <div class="kbn-nav-search">
+            <form id="navSearchForm" class="d-flex" role="search" autocomplete="off">
+              <div class="input-group input-group-sm">
+                <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+                <input
+                  id="navSearchInput"
+                  class="form-control"
+                  type="search"
+                  placeholder="Search topics and solutions"
+                  aria-label="Search topics and solutions"
+                  aria-controls="navSearchResults"
+                />
+              </div>
+            </form>
+            <div id="navSearchResults" class="kbn-search-results d-none" role="region" aria-label="Search results" aria-live="polite" aria-busy="false"></div>
+          </div>
+          <a class="navbar-brand fw-semibold mb-0" href="/">KB Navigator</a>
+        </div>
+        <div class="kbn-nav-session">
+          <div class="kbn-signed-in" data-signed-in-identity hidden>
+            <strong data-signed-in-name></strong><small data-signed-in-role></small>
+          </div>
+          <div class="d-flex flex-wrap gap-2" id="navActions"></div>
+        </div>
+      </div>
+    </nav>
+
+    <main id="mainContent" class="container py-4" tabindex="-1">
+      <section id="startupErrorSection" class="d-none kbn-access-panel" aria-labelledby="startupErrorTitle">
+        <div class="card"><div class="card-body p-4">
+          <h1 id="startupErrorTitle" class="h4">Unable to connect</h1>
+          <p id="startupErrorMessage">Installation status could not be checked. Your accounts and data have not been changed.</p>
+          <button id="startupRetryBtn" class="btn btn-primary" type="button">Try again</button>
+        </div></div>
+      </section>
+      <section id="passwordChangeSection" class="d-none kbn-access-panel" aria-labelledby="passwordChangeTitle">
+        <div class="card"><div class="card-body p-4">
+          <p class="small text-secondary mb-1">Signed in as <strong id="passwordChangeAccount"></strong></p>
+          <h1 id="passwordChangeTitle" class="h4">Set your new password</h1>
+          <p id="passwordChangeHelp">Your account was reset. Choose a permanent password before continuing. The temporary password expires 15 minutes after it was issued.</p>
+          <form id="passwordChangeForm" class="vstack gap-3" aria-describedby="passwordChangeHelp">
+            <div><label for="resetCurrentPassword" class="form-label">Temporary password</label><input id="resetCurrentPassword" name="oldPassword" type="password" autocomplete="current-password" class="form-control" required /></div>
+            <div><label for="resetNewPassword" class="form-label">New password</label><input id="resetNewPassword" name="newPassword" type="password" autocomplete="new-password" minlength="8" class="form-control" required /></div>
+            <div><label for="resetConfirmPassword" class="form-label">Confirm new password</label><input id="resetConfirmPassword" name="confirmPassword" type="password" autocomplete="new-password" class="form-control" required /></div>
+            <p class="small text-secondary mb-0">Saving signs you out on all devices. Sign in again with your new password.</p>
+            <div id="passwordChangeMessage" class="small text-danger" role="status" aria-live="polite"></div>
+            <button class="btn btn-primary" type="submit">Set password and sign out</button>
+          </form>
+        </div></div>
+      </section>
+      <section id="setupSection" class="d-none">
+        <div class="row justify-content-center">
+          <div class="col-lg-6">
+            <div class="card">
+              <div class="card-header fw-semibold">Setup Owner</div>
+              <div class="card-body">
+                <form id="setupForm" class="vstack gap-3">
+                  <div>
+                    <label class="form-label" for="setupToken">Setup credential</label>
+                    <input id="setupToken" name="token" type="password" autocomplete="off" class="form-control" aria-describedby="setupCredentialHelp" required />
+                    <p id="setupCredentialHelp" class="form-text mb-1">The hosting administrator generates a one-time code on the server. Paste it here within 15 minutes.</p>
+                    <a class="small" href="/public/setup-owner.html" target="_blank" rel="noopener">How do I get a setup credential? <span class="visually-hidden">(opens in a new tab)</span></a>
+                  </div>
+                  <div>
+                    <label class="form-label" for="setupUsername">Username</label>
+                    <input id="setupUsername" name="username" class="form-control" required />
+                  </div>
+                  <div>
+                    <label class="form-label" for="setupPassword">Password</label>
+                    <input
+                      id="setupPassword"
+                      name="password"
+                      type="password"
+                      class="form-control"
+                      minlength="8"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label class="form-label" for="setupConfirmPassword">Confirm Password</label>
+                    <input
+                      id="setupConfirmPassword"
+                      name="confirmPassword"
+                      type="password"
+                      class="form-control"
+                      minlength="8"
+                      required
+                    />
+                  </div>
+                  <details>
+                    <summary>Restore a backup during setup</summary>
+                    <div class="vstack gap-2 mt-2">
+                      <p class="small mb-0">Choose a compatible KB Navigator backup ZIP. The username and password above become the new Owner credentials.</p>
+                      <label class="form-label mb-0" for="setupArchive">Backup ZIP</label>
+                      <input class="form-control" id="setupArchive" name="archive" type="file" accept=".zip" />
+                      <label class="form-label mb-0" for="setupRenameAccount">New name for a conflicting backup account (optional)</label>
+                      <input class="form-control" id="setupRenameAccount" name="renameConflictingAccountTo" maxlength="64" />
+                      <label class="form-label mb-0" for="setupRestoreConfirm">Type RESTORE to confirm</label>
+                      <input class="form-control" id="setupRestoreConfirm" name="typedConfirm" autocomplete="off" />
+                    </div>
+                  </details>
+                  <div class="d-flex gap-2">
+                    <button id="setupSubmit" class="btn btn-primary" type="submit">Create Owner</button>
+                  </div>
+                  <div id="setupMessage" class="small text-danger" role="status" aria-live="polite" aria-atomic="true"></div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="appSection" class="d-none">
+        <section id="landingSection" class="d-none">
+          <div class="kbn-landing-hero card border-0 mb-3">
+            <div class="card-body p-4 p-lg-5">
+              <div class="row g-4 align-items-center">
+                <div class="col-lg-8">
+                  <p class="kbn-landing-eyebrow mb-2">Guided Troubleshooter</p>
+                  <h1 id="landingTitle" class="h2 mb-3">Welcome to KB Navigator</h1>
+                  <p id="landingSubtitle" class="text-secondary mb-0">Find and resolve common IT issues with a guided path.</p>
+                  <div class="d-flex flex-wrap gap-2 mt-4">
+                    <button id="landingPrimaryBtn" type="button" class="btn btn-primary">Start Troubleshooting</button>
+                  </div>
+                </div>
+                <div class="col-lg-4">
+                  <div id="landingSolutionCountCard" class="kbn-landing-stat card border-0">
+                    <div class="card-body py-3 px-4">
+                      <div class="small text-uppercase text-secondary mb-1">Available solutions</div>
+                      <div id="landingTopicCount" class="display-6 fw-semibold lh-1">0</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-3">
+            <div class="col-lg-7">
+              <div class="card h-100">
+                <div class="card-body">
+                  <h2 class="h5 mb-3">How It Works</h2>
+                  <div class="row g-2">
+                    <div class="col-md-4">
+                      <div class="kbn-landing-step h-100">
+                        <i class="bi bi-diagram-3 mb-2" aria-hidden="true"></i>
+                        <div class="fw-semibold small">Choose a topic</div>
+                        <div class="small text-secondary">Start with the issue category that matches your problem.</div>
+                      </div>
+                    </div>
+                    <div class="col-md-4">
+                      <div class="kbn-landing-step h-100">
+                        <i class="bi bi-signpost-split mb-2" aria-hidden="true"></i>
+                        <div class="fw-semibold small">Follow prompts</div>
+                        <div class="small text-secondary">Answer each step to narrow down the exact scenario.</div>
+                      </div>
+                    </div>
+                    <div class="col-md-4">
+                      <div class="kbn-landing-step h-100">
+                        <i class="bi bi-check2-circle mb-2" aria-hidden="true"></i>
+                        <div class="fw-semibold small">Apply solution</div>
+                        <div class="small text-secondary">Use the final guidance and flags to resolve safely.</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="col-lg-5">
+              <div class="card h-100">
+                <div class="card-body">
+                  <h2 class="h5 mb-3">Popular Topics</h2>
+                  <div id="landingTopicsList" class="d-grid gap-2"></div>
+                  <details id="landingExample" class="d-none small mt-3">
+                    <summary>Try a fictional example</summary>
+                    <p class="mt-2 mb-1"><strong>Topic:</strong> Linden Library printing</p>
+                    <p class="mb-1"><strong>Question:</strong> Is a job waiting in the print queue?</p>
+                    <p class="mb-0"><strong>If yes:</strong> Check that the library printer is selected, then resume your paused job. For a shared queue, ask the desk to check the printer.</p>
+                  </details>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <div id="troubleshooterFlow">
+          <div class="mb-3" id="breadcrumbs"></div>
+          <div class="row g-3">
+            <div id="readerStepsPanel" class="col-lg-6">
+              <div class="card h-100">
+                <div class="card-body">
+                  <div id="steps" class="vstack gap-3"></div>
+                </div>
+              </div>
+            </div>
+            <div class="col-lg-6">
+              <div class="card h-100">
+                <div class="card-body">
+                  <div id="solutionPane" class="text-secondary">Select a topic to begin.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div id="toastContainer" class="toast-container position-fixed bottom-0 end-0 p-3"></div>
+
+    <section id="adminOverlay" class="app-overlay d-none" role="dialog" aria-modal="true" aria-labelledby="adminOverlayTitle" aria-hidden="true" tabindex="-1">
+      <div class="app-overlay__header border-bottom">
+        <div>
+          <h2 id="adminOverlayTitle" class="h5 mb-0">Admin Editor</h2>
+          <div class="kbn-signed-in kbn-signed-in-inline" data-signed-in-identity hidden>
+            <strong data-signed-in-name></strong><small data-signed-in-role></small>
+          </div>
+        </div>
+        <div class="d-flex gap-2 kbn-admin-header-actions">
+          <button id="adminRecoveryBtn" class="btn btn-outline-secondary btn-sm d-none" type="button">Content recovery</button>
+          <button id="adminIntegrityScanBtn" class="btn btn-outline-warning btn-sm" type="button">Integrity Scan</button>
+          <button id="adminMySubmissionsBtn" class="btn btn-outline-primary btn-sm" type="button">My Submissions</button>
+          <button id="adminRefreshBtn" class="btn btn-outline-secondary btn-sm" type="button">Refresh</button>
+          <button id="adminCloseBtn" class="btn btn-outline-danger btn-sm" type="button">Close</button>
+        </div>
+      </div>
+      <div id="adminCompactPaneSwitch" class="kbn-admin-compact-switch d-none border-bottom p-2" role="tablist" aria-label="Admin panes">
+        <div class="btn-group btn-group-sm" role="group" aria-label="Switch between tree and editor panes">
+          <button id="adminPaneTreeBtn" type="button" class="btn btn-outline-secondary active" role="tab" aria-selected="true" aria-controls="adminTreePane">Tree</button>
+          <button id="adminPaneEditorBtn" type="button" class="btn btn-outline-secondary" role="tab" aria-selected="false" aria-controls="adminEditorPane">Editor</button>
+        </div>
+      </div>
+      <div class="app-overlay__body">
+        <div class="row g-3 kbn-admin-workspace">
+          <div id="adminTreePane" class="col-lg-4 kbn-admin-pane">
+            <div class="card h-100">
+              <div class="card-header d-flex align-items-center justify-content-between gap-2">
+                <span class="fw-semibold">Tree</span>
+                <div class="d-flex flex-wrap gap-1 justify-content-end kbn-admin-tree-controls" role="group" aria-label="Tree controls">
+                  <button id="adminTreeExpandAllBtn" class="btn btn-outline-secondary btn-sm" type="button">Expand all</button>
+                  <button id="adminTreeCollapseAllBtn" class="btn btn-outline-secondary btn-sm" type="button">Collapse all</button>
+                  <button id="adminTreeClearIntegrityBtn" class="btn btn-outline-danger btn-sm" type="button">Clear indicators</button>
+                </div>
+              </div>
+              <div class="card-body tree-panel">
+                <div class="mb-3">
+                  <div id="adminKbTree" aria-label="Knowledgebase tree"></div>
+                </div>
+                <div>
+                  <div id="adminTrashTree" aria-label="Trash navigation"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="adminEditorPane" class="col-lg-8 kbn-admin-pane">
+            <div class="card h-100">
+              <div class="card-header">
+                <div id="adminSelectionTitle" class="fw-semibold">Select an item</div>
+                <div id="adminSelectionSub" class="small text-secondary"></div>
+              </div>
+              <div class="card-body d-flex flex-column gap-3 overflow-auto">
+                <div id="adminActionBar" class="d-flex flex-wrap gap-2"></div>
+                <div id="adminPanelBody" class="small"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="modal fade" id="adminIntegrityModal" tabindex="-1" aria-hidden="true" aria-labelledby="adminIntegrityModalTitle">
+      <div class="modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-lg-down">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h1 id="adminIntegrityModalTitle" class="modal-title fs-5">Admin Integrity Scan</h1>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body vstack gap-2">
+            <div id="adminIntegrityMessage" class="small text-secondary" role="status" aria-live="polite" aria-atomic="true"></div>
+            <div id="adminIntegritySummary" class="border rounded p-2 small text-secondary">No scan results yet.</div>
+            <div class="table-responsive border rounded kbn-integrity-table-wrap">
+              <table class="table table-sm align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th scope="col">Path</th>
+                    <th scope="col">Issue</th>
+                    <th scope="col">Date Found</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="adminIntegrityRows"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button id="adminIntegrityClearHistoryBtn" type="button" class="btn btn-outline-danger btn-sm">Clear History</button>
+            <button id="adminIntegrityExportBtn" type="button" class="btn btn-outline-secondary btn-sm">Export summary CSV</button>
+            <button id="adminIntegrityRescanBtn" type="button" class="btn btn-primary btn-sm">Refresh now</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <section id="usersOverlay" class="app-overlay d-none" role="dialog" aria-modal="true" aria-labelledby="usersOverlayTitle" aria-hidden="true" tabindex="-1">
+      <header class="app-overlay__header border-bottom gap-2">
+        <div>
+              <h2 id="usersOverlayTitle" class="h5 mb-0">Administration</h2>
+          <div class="kbn-signed-in kbn-signed-in-inline" data-signed-in-identity hidden>
+            <strong data-signed-in-name></strong><small data-signed-in-role></small>
+          </div>
+        </div>
+        <div class="d-flex gap-2">
+          <button id="usersRefreshBtn" class="btn btn-outline-secondary btn-sm" type="button">Refresh</button>
+          <button id="usersCloseBtn" class="btn btn-outline-secondary btn-sm" type="button">Close</button>
+        </div>
+      </header>
+      <div class="app-overlay__body">
+        <div class="kbn-account-workspace">
+          <nav class="kbn-admin-navigation" aria-label="Administration sections">
+            <button id="accountViewBtn" type="button" class="btn text-start" aria-controls="accountManagementPanel">Accounts</button>
+            <button id="roleViewBtn" type="button" class="btn text-start" aria-controls="roleManagementPanel">Roles &amp; permissions</button>
+            <button id="flagViewBtn" type="button" class="btn text-start" aria-controls="flagManagementPanel">Flag Management</button>
+          </nav>
+          <div class="kbn-admin-content">
+            <div id="flagAssignmentContext" class="d-none border rounded p-2 mb-3">
+              <div class="kbn-section-heading gap-2">
+                <p class="mb-0 small">Flag assignment view <strong id="assignmentFlagName" class="d-block"></strong></p>
+                <button id="backToFlagBtn" class="btn btn-outline-secondary btn-sm" type="button">Back to flag</button>
+              </div>
+            </div>
+            <div id="accountAdminMessage" role="status" aria-live="polite" class="d-none"></div>
+            <div id="usersTempPasswordBox" class="alert alert-warning d-none" role="status" aria-live="polite"></div>
+            <section id="accountManagementPanel" aria-labelledby="accountsHeading">
+              <div class="kbn-section-heading">
+                <h3 id="accountsHeading" class="h4 mb-0" tabindex="-1">Accounts</h3>
+                <button id="addAccountBtn" type="button" class="btn btn-primary">Create account</button>
+              </div>
+              <input id="accountSearch" type="search" class="form-control kbn-admin-search mt-3" placeholder="Search accounts" aria-label="Search accounts">
+              <div id="accountList" class="vstack gap-2 mt-3" aria-label="Accounts"></div>
+              <p id="accountListStatus" class="small text-body-secondary mt-3" role="status"></p>
+            </section>
+            <section id="roleManagementPanel" class="d-none" aria-labelledby="rolesHeading">
+              <div id="roleWorkspace" class="kbn-role-workspace" data-pane="list">
+                <div class="kbn-role-list-pane">
+                  <div class="kbn-section-heading">
+                    <h3 id="rolesHeading" class="h4 mb-0" tabindex="-1">Roles &amp; permissions</h3>
+                    <button id="addRoleBtn" type="button" class="btn btn-primary">Create role</button>
+                  </div>
+                  <input id="roleSearch" type="search" class="form-control mt-3" placeholder="Search roles" aria-label="Search roles">
+                  <ul id="roleList" class="list-unstyled mt-3 mb-0" aria-label="Roles"></ul>
+                  <p id="roleListStatus" class="small text-body-secondary mt-3" role="status"></p>
+                </div>
+                <section class="kbn-role-details" aria-label="Role details">
+                  <button id="backToRolesBtn" type="button" class="btn btn-outline-secondary mb-3">Back to roles</button>
+                  <div id="roleDetailsContent"></div>
+                  <form id="roleEditorForm" class="vstack gap-3 d-none" aria-labelledby="roleEditorHeading">
+                    <h4 id="roleEditorHeading" class="h5 mb-0" tabindex="-1">Create role</h4>
+                    <div id="roleNameField"><label for="roleName" class="form-label">Role name</label><input id="roleName" name="roleName" class="form-control" maxlength="80" required></div>
+                    <p id="roleEditorNote" class="small text-body-secondary mb-0"></p>
+                    <div id="rolePermissions" class="kbn-permission-groups"></div>
+                    <fieldset id="roleFlags"><legend class="h6">Flag grants</legend><div id="roleFlagOptions" class="vstack gap-2"></div></fieldset>
+                    <div id="roleEditorMessage" role="status" class="small text-danger-emphasis"></div>
+                    <div class="kbn-role-form-actions d-flex flex-wrap gap-2">
+                      <button class="btn btn-primary" type="submit">Save role</button>
+                      <button id="cancelRoleEditBtn" class="btn btn-outline-secondary" type="button">Cancel</button>
+                    </div>
+                  </form>
+                  <section id="roleDeletion" class="vstack gap-3 d-none" aria-labelledby="roleDeletionHeading">
+                    <h4 id="roleDeletionHeading" class="h5 mb-0" tabindex="-1">Review role deletion</h4>
+                    <div id="roleReplacementWrap"><label for="roleReplacement" class="form-label">Replacement role</label><select id="roleReplacement" class="form-select" aria-describedby="roleReplacementHelp" required></select><p id="roleReplacementHelp" class="form-text mb-0"></p></div>
+                    <div id="roleDeletionImpact" role="status" aria-live="polite"></div>
+                    <div class="kbn-role-form-actions d-flex flex-wrap gap-2">
+                      <button id="reviewRoleDeletionBtn" type="button" class="btn btn-outline-primary">Review reassignment</button>
+                      <button id="confirmRoleDeletionBtn" type="button" class="btn btn-danger d-none">Delete role</button>
+                      <button id="cancelRoleDeletionBtn" class="btn btn-outline-secondary" type="button">Cancel</button>
+                    </div>
+                  </section>
+                </section>
+              </div>
+            </section>
+            <section id="flagManagementPanel" class="d-none" aria-labelledby="flagsHeading">
+              <div class="kbn-section-heading">
+                <h3 id="flagsHeading" class="h4 mb-0" tabindex="-1">Flags</h3>
+                <button id="settingsOpenCreateFlagBtn" type="button" class="btn btn-primary">Create flag</button>
+              </div>
+              <label for="flagSearch" class="form-label mt-3 mb-1">Find flags</label>
+              <input id="flagSearch" type="search" class="form-control kbn-admin-search">
+              <div id="settingsFlagsMessage" class="small mt-3" role="status" aria-live="polite" aria-atomic="true"></div>
+              <p id="flagSearchStatus" class="small text-body-secondary mb-0" role="status"></p>
+              <div id="settingsFlagsList" class="vstack gap-2 mt-3"></div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </section>
+    <div class="modal fade" id="accountEditorModal" tabindex="-1" aria-labelledby="accountEditorTitle" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-scrollable"><form id="accountEditorForm" class="modal-content">
+        <div class="modal-header"><h2 id="accountEditorTitle" class="modal-title fs-5">Edit account</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body vstack gap-3">
+          <div><label for="accountUsername" class="form-label">Username</label><input id="accountUsername" name="username" class="form-control" pattern="[A-Za-z0-9][A-Za-z0-9_.@\-]{0,63}" maxlength="64" autocomplete="off" required /><div class="form-text">Used to sign in.</div></div>
+          <div><label for="accountRole" class="form-label">Assigned role</label><select id="accountRole" name="role" class="form-select" required></select></div>
+          <section class="border rounded p-3" aria-labelledby="accountInheritedPermissionsHeading">
+            <h3 id="accountInheritedPermissionsHeading" class="h6">Permissions inherited from the role</h3>
+            <p id="accountInheritedPermissions" class="small mb-0"></p>
+          </section>
+          <div id="accountPasswordFields" class="vstack gap-3">
+            <div><label for="accountPassword" class="form-label">Initial password</label><input id="accountPassword" name="password" type="password" autocomplete="new-password" minlength="8" class="form-control" /></div>
+            <div><label for="accountConfirmPassword" class="form-label">Confirm password</label><input id="accountConfirmPassword" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" class="form-control" /></div>
+          </div>
+          <fieldset id="accountFlags"><legend class="h6">Flag access</legend><div id="accountFlagOptions" class="vstack gap-2"></div></fieldset>
+          <p id="accountAutomaticFlags" class="small mb-0 d-none">Admin has automatic access to every flag.</p>
+          <p id="accountEditNotice" class="small text-secondary mb-0"></p>
+          <div id="accountEditorMessage" role="status" aria-live="polite" class="small text-danger"></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button id="accountEditorSave" class="btn btn-primary" type="submit">Save changes</button></div>
+      </form></div>
+    </div>
+    <div class="modal fade" id="draftRecoveryModal" tabindex="-1" aria-labelledby="draftRecoveryTitle" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">
+        <div class="modal-header"><h2 id="draftRecoveryTitle" class="modal-title fs-5">Content recovery</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body vstack gap-3">
+          <p>Reassign a private draft to an active editor. Its original author and content are retained, and reassignment is recorded in the audit history.</p>
+          <div id="draftRecoveryMessage" role="status" aria-live="polite"></div>
+          <form id="draftRecoveryForm" class="vstack gap-3">
+            <div><label for="recoveryDraft" class="form-label">Retained draft</label><select id="recoveryDraft" name="path" class="form-select" required></select></div>
+            <div><label for="recoveryEditor" class="form-label">Assign to editor</label><select id="recoveryEditor" name="ownerId" class="form-select" required></select></div>
+            <button id="draftRecoverySubmit" class="btn btn-primary" type="submit">Reassign draft</button>
+          </form>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="modal fade" id="settingsModal" tabindex="-1" aria-hidden="true" aria-labelledby="settingsModalTitle">
+      <div class="modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-lg-down">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h1 id="settingsModalTitle" class="modal-title fs-5">Settings</h1>
+            <button id="settingsJumpToInstance" type="button" class="btn btn-link btn-sm ms-auto d-none">Instance settings</button>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body vstack gap-3">
+            <section class="vstack gap-3" aria-labelledby="personalSettingsHeading">
+            <h2 id="personalSettingsHeading" class="h5 mb-0">Personal settings</h2>
+            <section id="settingsDisplaySection" class="border rounded p-3 vstack gap-2" aria-labelledby="settingsDisplayHeading">
+              <h3 id="settingsDisplayHeading" class="h6 mb-0">Appearance</h3>
+              <label class="form-label mb-0" for="settingsThemeMode">Theme</label>
+              <select class="form-select form-select-sm" id="settingsThemeMode" aria-describedby="settingsThemeHelp">
+                <option value="light">Light</option>
+                <option value="dim">Dim</option>
+                <option value="dark">Dark</option>
+                <option value="black">Black</option>
+              </select>
+              <p id="settingsThemeHelp" class="form-text mb-0">Saved to your account and applied immediately.</p>
+              <details id="settingsTreeAppearanceDisclosure" class="d-none">
+                <summary class="fw-semibold">Advanced editor tree appearance</summary>
+                <div id="settingsTreeAppearanceSection" class="vstack gap-3 pt-3">
+                  <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" role="switch" id="settingsShowQuestionTextInTree" />
+                    <label class="form-check-label" for="settingsShowQuestionTextInTree">Show question text in editor tree</label>
+                  </div>
+                  <div class="row g-2 align-items-end">
+                    <div class="col-md-6">
+                      <label class="small text-secondary mb-1" for="settingsTreeHighlightColor">Tree highlight color</label>
+                      <input class="form-control form-control-color form-control-sm w-100" id="settingsTreeHighlightColor" type="color" value="#e9ecef" />
+                    </div>
+                    <div class="col-md-6 d-flex justify-content-md-end">
+                      <button id="settingsTreeResetDefaultsBtn" type="button" class="btn btn-outline-secondary btn-sm">Reset this theme’s tree styles</button>
+                    </div>
+                  </div>
+
+                  <div class="kbn-tree-style-grid">
+                    <section class="border rounded p-2 vstack gap-2">
+                      <div class="small fw-semibold">Question node name</div>
+                      <div class="row g-2 align-items-end">
+                        <div class="col-6">
+                          <label class="small text-secondary mb-1" for="settingsTreeQuestionColor">Color</label>
+                          <input class="form-control form-control-color form-control-sm w-100" id="settingsTreeQuestionColor" type="color" value="#000000" />
+                        </div>
+                        <div class="col-6">
+                          <label class="small text-secondary mb-1" for="settingsTreeQuestionSize">Size (px)</label>
+                          <select class="form-select form-select-sm" id="settingsTreeQuestionSize" aria-label="Question node font size"></select>
+                        </div>
+                      </div>
+                      <div class="btn-group btn-group-sm" role="group" aria-label="Question node style controls">
+                        <button id="settingsTreeQuestionBold" type="button" class="btn btn-outline-secondary" title="Bold" aria-label="Bold">B</button>
+                        <button id="settingsTreeQuestionItalic" type="button" class="btn btn-outline-secondary" title="Italic" aria-label="Italic"><i>I</i></button>
+                        <button id="settingsTreeQuestionUnderline" type="button" class="btn btn-outline-secondary" title="Underline" aria-label="Underline"><u>U</u></button>
+                      </div>
+                    </section>
+
+                    <section class="border rounded p-2 vstack gap-2">
+                      <div class="small fw-semibold">Solution node name</div>
+                      <div class="row g-2 align-items-end">
+                        <div class="col-6">
+                          <label class="small text-secondary mb-1" for="settingsTreeSolutionColor">Color</label>
+                          <input class="form-control form-control-color form-control-sm w-100" id="settingsTreeSolutionColor" type="color" value="#000000" />
+                        </div>
+                        <div class="col-6">
+                          <label class="small text-secondary mb-1" for="settingsTreeSolutionSize">Size (px)</label>
+                          <select class="form-select form-select-sm" id="settingsTreeSolutionSize" aria-label="Solution node font size"></select>
+                        </div>
+                      </div>
+                      <div class="btn-group btn-group-sm" role="group" aria-label="Solution node style controls">
+                        <button id="settingsTreeSolutionBold" type="button" class="btn btn-outline-secondary" title="Bold" aria-label="Bold">B</button>
+                        <button id="settingsTreeSolutionItalic" type="button" class="btn btn-outline-secondary" title="Italic" aria-label="Italic"><i>I</i></button>
+                        <button id="settingsTreeSolutionUnderline" type="button" class="btn btn-outline-secondary" title="Underline" aria-label="Underline"><u>U</u></button>
+                      </div>
+                    </section>
+
+                    <section id="settingsTreeQuestionTextSection" class="border rounded p-2 vstack gap-2">
+                      <div class="small fw-semibold">Question text (subline)</div>
+                      <div class="row g-2 align-items-end">
+                        <div class="col-6">
+                          <label class="small text-secondary mb-1" for="settingsTreeQuestionTextColor">Color</label>
+                          <input class="form-control form-control-color form-control-sm w-100" id="settingsTreeQuestionTextColor" type="color" value="#444444" />
+                        </div>
+                        <div class="col-6">
+                          <label class="small text-secondary mb-1" for="settingsTreeQuestionTextSize">Size (px)</label>
+                          <select class="form-select form-select-sm" id="settingsTreeQuestionTextSize" aria-label="Question text font size"></select>
+                        </div>
+                      </div>
+                      <div class="btn-group btn-group-sm" role="group" aria-label="Question text style controls">
+                        <button id="settingsTreeQuestionTextBold" type="button" class="btn btn-outline-secondary" title="Bold" aria-label="Bold">B</button>
+                        <button id="settingsTreeQuestionTextItalic" type="button" class="btn btn-outline-secondary" title="Italic" aria-label="Italic"><i>I</i></button>
+                        <button id="settingsTreeQuestionTextUnderline" type="button" class="btn btn-outline-secondary" title="Underline" aria-label="Underline"><u>U</u></button>
+                      </div>
+                    </section>
+                  </div>
+
+                  <div class="form-text mt-0 mb-0">Tree appearance settings are saved per account.</div>
+                </div>
+              </details>
+            </section>
+            <section class="border rounded p-3 vstack gap-2" aria-labelledby="knowledgeExportHeading">
+              <h3 id="knowledgeExportHeading" class="h6 mb-0">Offline reading</h3>
+              <p id="knowledgeExportScope" class="small mb-0">Download all published articles you can read and their included images in a Markdown ZIP. Access changes cannot retract downloaded copies.</p>
+              <div><button id="knowledgeExportButton" class="btn btn-outline-secondary" type="button" aria-describedby="knowledgeExportScope">Download Markdown ZIP</button></div>
+              <p id="knowledgeExportStatus" class="small mb-0" role="status"></p>
+            </section>
+            <div id="browserContrastSettings"></div>
+            <form id="settingsForm" class="border rounded p-3 vstack gap-2">
+              <h3 class="h6 mb-0">Change password</h3>
+              <p class="form-text mb-0">Changing your password signs you out on all devices.</p>
+              <div>
+                <label class="form-label" for="settingsCurrentPassword">Current password</label>
+                <input class="form-control" id="settingsCurrentPassword" name="oldPassword" type="password" autocomplete="current-password" />
+              </div>
+              <div class="row g-2">
+                <div class="col-md-6">
+                  <label class="form-label" for="settingsNewPassword">New password</label>
+                  <input class="form-control" id="settingsNewPassword" name="newPassword" type="password" autocomplete="new-password" />
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label" for="settingsConfirmPassword">Confirm new password</label>
+                  <input class="form-control" id="settingsConfirmPassword" name="confirmPassword" type="password" autocomplete="new-password" />
+                </div>
+              </div>
+              <div id="settingsMessage" class="small text-danger" role="status" aria-live="polite" aria-atomic="true"></div>
+              <div>
+                <button type="reset" class="btn btn-outline-secondary btn-sm">Clear fields</button>
+                <button type="submit" class="btn btn-primary btn-sm">Change password</button>
+              </div>
+            </form>
+            </section>
+            <section id="instanceSettingsSection" class="vstack gap-3" aria-labelledby="instanceSettingsHeading">
+            <h2 id="instanceSettingsHeading" class="h5 mb-0" tabindex="-1">Instance settings</h2>
+            <div id="instanceContrastSettings">
+
+            <section id="settingsAppearanceSection" class="border rounded p-3 vstack gap-2">
+              <h3 class="h6 mb-0">Flag contrast</h3>
+              <p id="settingsAppearanceScope" class="small text-secondary mb-0"></p>
+              <div class="border rounded p-2 kbn-settings-display-card vstack gap-2">
+                <div class="kbn-settings-display-grid">
+                  <div class="vstack gap-1">
+                    <div class="form-check form-switch mb-0">
+                      <input class="form-check-input" type="checkbox" role="switch" id="settingsAutoContrastFlagBackground" />
+                      <label class="form-check-label" for="settingsAutoContrastFlagBackground">Automatic flag contrast</label>
+                    </div>
+                    <div class="form-text mt-0 mb-0">Automatically adds a background to flag labels when text contrast is too low.</div>
+                  </div>
+                  <div id="settingsAutoContrastStrictnessWrap" class="vstack gap-1">
+                    <label class="small text-secondary" for="settingsAutoContrastStrictness">Minimum contrast <output id="settingsContrastValue" for="settingsAutoContrastStrictness"></output></label>
+                    <div class="d-flex align-items-center gap-2">
+                      <span class="small text-secondary">Less</span>
+                      <input
+                        class="form-range kbn-contrast-strictness mb-0"
+                        id="settingsAutoContrastStrictness"
+                        type="range"
+                        min="2.5"
+                        max="7.0"
+                        step="0.1"
+                        value="4.5"
+                        aria-describedby="settingsAppearanceScope"
+                      />
+                      <span class="small text-secondary">More</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="d-flex flex-wrap gap-2">
+                <button id="settingsResetContrastBtn" type="button" class="btn btn-outline-secondary btn-sm">Use instance defaults</button>
+              </div>
+              <p id="settingsContrastMessage" class="small mb-0" role="status"></p>
+            </section>
+            </div>
+            <section id="settingsApprovalsSection" class="border rounded p-3 d-none"><h3 class="h6">Approval policy</h3><div class="form-check form-switch mb-0">
+                  <input class="form-check-input" type="checkbox" role="switch" id="settingsFlagEditsRequireApproval" />
+                  <label class="form-check-label" for="settingsFlagEditsRequireApproval">Flag edits require approval</label>
+                </div><p id="settingsApprovalMessage" class="small mb-0 mt-2" role="status"></p></section>
+            <section id="settingsBackupsSection" class="border rounded p-3 vstack gap-2 d-none"><p class="small text-warning">Backup archives can contain private content, attachments, and account password hashes. Store downloads securely. Only the Owner can restore an archive.</p>
+              <h3 class="h6 mb-0">Backups and restore</h3>
+              <div id="settingsBackupsInlineRuntime" class="small text-secondary" role="status">Loading backup status…</div>
+              <div class="d-flex justify-content-end">
+                <button id="settingsOpenBackupManagerBtn" type="button" class="btn btn-outline-primary btn-sm">
+                  Open Backup Manager
+                </button>
+              </div>
+            </section>
+            <section id="settingsAuditSection" class="border rounded p-3 vstack gap-2 d-none">
+              <div class="d-flex justify-content-between align-items-center">
+                <div class="small fw-semibold">Audit Log</div>
+                <small id="settingsAuditRoleNote" class="text-secondary"></small>
+              </div>
+              <div id="settingsAuditRuntime" class="small text-secondary" role="status">Loading audit status…</div>
+              <div id="settingsAuditRetentionWrap" class="row g-2 align-items-end d-none">
+                <div class="col-sm-5 col-md-4">
+                  <label class="form-label form-label-sm" for="settingsAuditRetentionDays">Retention (days)</label>
+                  <input class="form-control form-control-sm" id="settingsAuditRetentionDays" type="number" min="1" max="3650" />
+                </div>
+                <div class="col-sm-7 col-md-8 small text-secondary">Events older than the retention period are automatically pruned.</div>
+              </div>
+              <div class="d-flex justify-content-end">
+                <button id="settingsOpenAuditLogBtn" type="button" class="btn btn-outline-primary btn-sm">Open Audit Log</button>
+              </div>
+            </section>
+            </section>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal fade" id="backupManagerModal" tabindex="-1" aria-hidden="true" aria-labelledby="backupManagerModalTitle">
+      <div class="modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-lg-down">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h1 id="backupManagerModalTitle" class="modal-title fs-5">Backup Manager</h1>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body vstack gap-3">
+            <ul class="nav nav-tabs" id="backupManagerTabList" role="tablist">
+              <li class="nav-item" role="presentation">
+                <button
+                  class="nav-link active"
+                  id="backup-manager-backups-tab"
+                  data-bs-toggle="tab"
+                  data-bs-target="#backup-manager-backups-pane"
+                  type="button"
+                  role="tab"
+                  aria-controls="backup-manager-backups-pane"
+                  aria-selected="true"
+                >
+                  Backups
+                </button>
+              </li>
+
+              <li class="nav-item" role="presentation">
+                <button
+                  class="nav-link"
+                  id="backup-manager-history-tab"
+                  data-bs-toggle="tab"
+                  data-bs-target="#backup-manager-history-pane"
+                  type="button"
+                  role="tab"
+                  aria-controls="backup-manager-history-pane"
+                  aria-selected="false"
+                >
+                  Restore/History
+                </button>
+              </li>
+            </ul>
+            <div class="tab-content pt-3">
+              <section
+                class="tab-pane fade show active vstack gap-3"
+                id="backup-manager-backups-pane"
+                role="tabpanel"
+                aria-labelledby="backup-manager-backups-tab"
+                tabindex="0"
+              >
+                <div class="border rounded p-3 vstack gap-2">
+                  <div class="small fw-semibold">Schedule</div>
+                  <div class="row g-2 align-items-end">
+                    <div class="col-md-4">
+                      <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="settingsBackupScheduleEnabled" />
+                        <label class="form-check-label" for="settingsBackupScheduleEnabled">Enable Scheduled Backups</label>
+                      </div>
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label form-label-sm" for="settingsBackupPreset">Preset</label>
+                      <select class="form-select form-select-sm" id="settingsBackupPreset">
+                        <option value="hourly">Hourly</option>
+                        <option value="every6hours">Every 6 hours</option>
+                        <option value="daily-02:00">Daily at 2:00 AM</option>
+                        <option value="weekly-sun-02:00">Weekly Sunday 2:00 AM</option>
+                      </select>
+                    </div>
+                    <div class="col-md-4">
+                      <label class="form-label form-label-sm" for="settingsBackupRetentionMode">Retention mode</label>
+                      <select class="form-select form-select-sm" id="settingsBackupRetentionMode">
+                        <option value="count+age">Count + age</option>
+                        <option value="count-only">Count only</option>
+                        <option value="age-only">Age only</option>
+                      </select>
+                    </div>
+                    <div class="col-md-6" id="settingsBackupKeepLastWrap">
+                      <label class="form-label form-label-sm" for="settingsBackupKeepLast">Keep last</label>
+                      <input class="form-control form-control-sm" id="settingsBackupKeepLast" type="number" min="1" max="10000" />
+                    </div>
+                    <div class="col-md-6" id="settingsBackupMaxAgeDaysWrap">
+                      <label class="form-label form-label-sm" for="settingsBackupMaxAgeDays">Max age (days)</label>
+                      <input class="form-control form-control-sm" id="settingsBackupMaxAgeDays" type="number" min="1" max="3650" />
+                    </div>
+                  </div>
+                  <div id="settingsBackupRuntime" class="small text-secondary"></div>
+                </div>
+                <div class="border rounded p-3 vstack gap-2">
+                  <div class="small fw-semibold">Manual Backup</div>
+                  <div class="row g-2 align-items-end">
+                    <div class="col-md-8">
+                      <label class="form-label form-label-sm" for="settingsBackupLabel">Label (optional)</label>
+                      <input class="form-control form-control-sm" id="settingsBackupLabel" maxlength="120" />
+                    </div>
+                    <div class="col-md-4 d-grid">
+                      <button id="settingsBackupCreateBtn" class="btn btn-primary btn-sm" type="button">Create Backup</button>
+                    </div>
+                  </div>
+                </div>
+              </section>
+              <section
+                class="tab-pane fade vstack gap-2"
+                id="backup-manager-history-pane"
+                role="tabpanel"
+                aria-labelledby="backup-manager-history-tab"
+                tabindex="0"
+              >
+                <div class="border rounded p-3 vstack gap-2">
+                  <div class="small fw-semibold">Restore</div>
+                  <div class="row g-2 align-items-end">
+                    <div class="col-md-9">
+                      <label class="form-label form-label-sm" for="settingsBackupRestoreFile">Upload ZIP archive</label>
+                      <input class="form-control form-control-sm" id="settingsBackupRestoreFile" type="file" accept=".zip,application/zip" />
+                    </div>
+                    <div class="col-md-3 text-md-end">
+                      <button id="settingsBackupRestoreBtn" class="btn btn-danger btn-sm" type="button">Restore Now</button>
+                    </div>
+                  </div>
+                  <div class="form-text">A safety snapshot is created automatically before apply.</div>
+                </div>
+                <div class="d-flex justify-content-between align-items-center">
+                  <div class="small fw-semibold">History</div>
+                  <button id="settingsBackupRefreshBtn" class="btn btn-outline-secondary btn-sm" type="button">Refresh</button>
+                </div>
+                <div class="table-responsive border rounded kbn-backup-history-table">
+                  <table class="table table-sm align-middle mb-0">
+                    <thead>
+                      <tr>
+                        <th scope="col">Run</th>
+                        <th scope="col">Details</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Created</th>
+                        <th scope="col"># Files Archived</th>
+                        <th scope="col">Size</th>
+                        <th scope="col">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="settingsBackupRunsBody"></tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+            <div id="settingsBackupsMessage" class="small text-danger" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal fade" id="backupRestoreConfirmModal" tabindex="-1" aria-hidden="true" aria-labelledby="backupRestoreConfirmModalTitle">
+      <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h1 id="backupRestoreConfirmModalTitle" class="modal-title fs-5 text-danger">Confirm Restore</h1>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body vstack gap-2">
+            <p class="mb-1">Restore replaces articles, accounts, and app settings. Hosting settings and local backup files stay in place. Everyone must sign in again after restore.</p>
+            <div id="settingsBackupRestoreConfirmSummary" class="small text-secondary"></div>
+            <div>
+              <label class="form-label form-label-sm" for="settingsBackupRestoreOwnerChoice">Owner after restore</label>
+              <select class="form-select form-select-sm" id="settingsBackupRestoreOwnerChoice">
+                <option value="">Choose Owner credentials</option>
+                <option value="destination">Keep this installation’s Owner and password</option>
+                <option value="backup">Use the backup’s Owner and password</option>
+                <option value="backup-reset">Use the backup’s Owner with a new password</option>
+              </select>
+            </div>
+            <div id="settingsBackupRestorePasswords" class="d-none">
+              <label class="form-label form-label-sm" for="settingsBackupRestorePassword">New Owner password</label>
+              <input class="form-control form-control-sm mb-2" id="settingsBackupRestorePassword" type="password" autocomplete="new-password" />
+              <label class="form-label form-label-sm" for="settingsBackupRestorePasswordAgain">Confirm new password</label>
+              <input class="form-control form-control-sm" id="settingsBackupRestorePasswordAgain" type="password" autocomplete="new-password" />
+            </div>
+            <details>
+              <summary>Resolve an Owner username conflict</summary>
+              <label class="form-label form-label-sm mt-2" for="settingsBackupRestoreRenameAccount">New name for the conflicting backup account</label>
+              <input class="form-control form-control-sm" id="settingsBackupRestoreRenameAccount" maxlength="64" autocomplete="off" />
+            </details>
+            <div>
+              <label class="form-label form-label-sm" for="settingsBackupRestoreConfirmInput">Type RESTORE to confirm</label>
+              <input class="form-control form-control-sm" id="settingsBackupRestoreConfirmInput" autocomplete="off" />
+            </div>
+            <div id="settingsBackupRestoreConfirmMessage" class="small text-danger" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+            <button id="settingsBackupRestoreConfirmSubmitBtn" type="button" class="btn btn-danger btn-sm">Start Restore</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal fade" id="flagEditorModal" tabindex="-1" aria-hidden="true" aria-labelledby="settingsFlagFormTitle">
+      <div class="modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-lg-down">
+        <form id="settingsFlagForm" class="modal-content">
+          <div class="modal-header">
+            <h1 id="settingsFlagFormTitle" class="modal-title fs-5">Create Flag</h1>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body vstack gap-3">
+            <div>
+              <label class="form-label form-label-sm" for="settingsFlagName">Flag name</label>
+              <input class="form-control form-control-sm" id="settingsFlagName" name="name" maxlength="80" required />
+            </div>
+            <div>
+              <label class="form-label form-label-sm" for="settingsFlagMessage">Message shown to users</label>
+              <textarea class="form-control form-control-sm" id="settingsFlagMessage" name="message" rows="2" maxlength="500"></textarea>
+            </div>
+            <div class="row g-2">
+              <div class="col-lg-2">
+                <label class="form-label form-label-sm" for="settingsFlagColor">Text color</label>
+                <input class="form-control form-control-color form-control-sm w-100" id="settingsFlagColor" name="colorClass" type="color" value="#6c757d" />
+                <div id="settingsFlagBackgroundWrap" class="vstack gap-1 mt-2">
+                  <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" role="switch" id="settingsFlagBackgroundEnabled" />
+                    <label class="form-check-label" for="settingsFlagBackgroundEnabled">Custom background</label>
+                  </div>
+                  <input class="form-control form-control-color form-control-sm w-100" id="settingsFlagBackgroundColor" name="backgroundColor" type="color" value="#212529" aria-label="Custom background color" aria-describedby="settingsFlagBackgroundHelp" disabled />
+                  <p id="settingsFlagBackgroundHelp" class="form-text mb-0">Used when automatic flag contrast is off.</p>
+                </div>
+              </div>
+              <div class="col-lg-9">
+                <label class="form-label form-label-sm" for="settingsFlagIconSearch">Icon</label>
+                <input type="hidden" id="settingsFlagIcon" name="iconClass" />
+                <div class="border rounded p-2 bg-body-tertiary">
+                  <div class="d-flex align-items-center gap-2 mb-2">
+                    <button id="settingsFlagIconClear" type="button" class="btn btn-outline-secondary btn-sm" title="No icon" aria-label="Clear icon">
+                      <i class="bi bi-x-circle" aria-hidden="true"></i>
+                    </button>
+                    <div id="settingsFlagIconCurrent" class="kbn-icon-current text-secondary" title="No icon" aria-label="Current icon">
+                      <i class="bi bi-dash" aria-hidden="true"></i>
+                    </div>
+                    <input class="form-control form-control-sm" id="settingsFlagIconSearch" type="search" placeholder="Search icons" autocomplete="off" />
+                  </div>
+                  <p id="settingsFlagIconResults" class="form-text mb-1" role="status"></p>
+                  <div id="settingsFlagIconGrid" class="kbn-icon-grid" role="group" aria-label="Available icons"></div>
+                </div>
+              </div>
+            </div>
+            <div class="border rounded p-2 bg-body-tertiary">
+              <div class="small fw-semibold mb-1">Preview</div>
+              <div id="settingsFlagPreview" class="small"></div>
+            </div>
+            <div id="settingsFlagFormMessage" class="small text-danger" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+          <div class="modal-footer">
+            <button id="settingsFlagCancelBtn" type="button" class="btn btn-outline-secondary btn-sm">Cancel</button>
+            <button id="settingsFlagSaveBtn" type="submit" class="btn btn-primary btn-sm">Create Flag</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal fade" id="loginModal" tabindex="-1" aria-hidden="true" aria-labelledby="loginModalTitle">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h1 id="loginModalTitle" class="modal-title fs-5">Log In</h1>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <form id="loginForm">
+            <div class="modal-body vstack gap-3">
+              <div>
+                <label class="form-label" for="loginUsername">Username</label>
+                <input class="form-control" id="loginUsername" name="username" required />
+              </div>
+              <div>
+                <label class="form-label" for="loginPassword">Password</label>
+                <input class="form-control" id="loginPassword" name="password" type="password" required />
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" value="1" id="rememberMe" name="rememberMe" />
+                <label class="form-check-label" for="rememberMe">Remember me</label>
+              </div>
+              <div id="loginMessage" class="small text-danger" role="status" aria-live="polite" aria-atomic="true"></div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+              <button type="submit" class="btn btn-primary">Log In</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="topicModal" tabindex="-1" aria-hidden="true" aria-labelledby="topicModalTitle">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h1 id="topicModalTitle" class="modal-title fs-5">Create Topic</h1>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <form id="topicForm">
+            <div class="modal-body vstack gap-3">
+              <div>
+                <label class="form-label" for="topicName">Topic Name</label>
+                <input id="topicName" name="name" class="form-control" required />
+              </div>
+              <div>
+                <label class="form-label" for="topicQuestion">Question</label>
+                <textarea id="topicQuestion" name="question" class="form-control" rows="3"></textarea>
+              </div>
+              <div class="border rounded p-2">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <div class="small fw-semibold">Initial Answers (optional)</div>
+                  <button id="topicAddAnswerRowBtn" type="button" class="btn btn-outline-secondary btn-sm" aria-label="Add initial answer row">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                  </button>
+                </div>
+                <div id="topicAnswerRows" class="vstack gap-2"></div>
+              </div>
+              <div id="topicMessage" class="small text-danger" role="status" aria-live="polite" aria-atomic="true"></div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+              <button class="btn btn-primary" type="submit">Create</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="answerModal" tabindex="-1" aria-hidden="true" aria-labelledby="answerModalTitle">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h1 id="answerModalTitle" class="modal-title fs-5">Add Answer</h1>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <form id="answerForm">
+            <div class="modal-body vstack gap-3">
+              <div class="border rounded p-2">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <div class="small fw-semibold">Answers</div>
+                  <button id="answerAddRowBtn" type="button" class="btn btn-outline-secondary btn-sm" aria-label="Add answer row">
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                  </button>
+                </div>
+                <div id="answerRows" class="vstack gap-2"></div>
+              </div>
+              <div id="answerMessage" class="small text-danger" role="status" aria-live="polite" aria-atomic="true"></div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+              <button class="btn btn-primary" type="submit">Create</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="renameModal" tabindex="-1" aria-hidden="true" aria-labelledby="renameModalTitle">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h1 id="renameModalTitle" class="modal-title fs-5">Rename Folder</h1>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <form id="renameForm">
+            <div class="modal-body vstack gap-3">
+              <div>
+                <label class="form-label" for="renameNewName">New Name</label>
+                <input id="renameNewName" name="newName" class="form-control" required />
+              </div>
+              <div id="renameMessage" class="small text-danger" role="status" aria-live="polite" aria-atomic="true"></div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+              <button class="btn btn-primary" type="submit">Rename</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="moveQuestionModal" tabindex="-1" aria-hidden="true" aria-labelledby="moveQuestionModalTitle">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h1 id="moveQuestionModalTitle" class="modal-title fs-5">Move Question Node</h1>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <form id="moveQuestionForm">
+            <div class="modal-body vstack gap-3">
+              <div>
+                <label class="form-label">Source path</label>
+                <div id="moveQuestionSource" class="small text-secondary"></div>
+              </div>
+              <div>
+                <label class="form-label" for="moveQuestionDestination">Destination question node</label>
+                <select id="moveQuestionDestination" class="form-select" required></select>
+              </div>
+              <div id="moveQuestionMessage" class="small text-danger" role="status" aria-live="polite" aria-atomic="true"></div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+              <button class="btn btn-primary" type="submit">Move</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+    <div class="modal fade" id="questionModal" tabindex="-1" aria-hidden="true" aria-labelledby="questionModalTitle">
+      <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h1 id="questionModalTitle" class="modal-title fs-5">Edit Question</h1>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <form id="questionForm">
+            <div class="modal-body vstack gap-3">
+              <textarea id="questionText" name="question" class="form-control" rows="6"></textarea>
+              <div id="questionMessage" class="small text-danger" role="status" aria-live="polite" aria-atomic="true"></div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+              <button class="btn btn-primary" type="submit">Save Question</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="solutionModal" tabindex="-1" aria-hidden="true" aria-labelledby="solutionModalTitle">
+      <div class="modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-lg-down">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h1 id="solutionModalTitle" class="modal-title fs-5">Edit Solution</h1>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body vstack gap-3">
+            <div id="solutionReviewBanner" class="alert alert-info d-none mb-0"></div>
+            <div id="draftBanner" class="alert alert-warning d-none"></div>
+            <p id="solutionRecoveryStatus" class="small text-body-secondary mb-2" role="status"></p>
+            <section class="vstack gap-2 kbn-solution-writing">
+              <div class="d-flex flex-wrap gap-2" role="group" aria-label="Editor view">
+                <button id="solutionWriteBtn" type="button" class="btn btn-sm btn-outline-primary" aria-pressed="true">Write</button>
+                <button id="solutionPreviewBtn" type="button" class="btn btn-sm btn-outline-primary" aria-pressed="false">Preview</button>
+              </div>
+              <div id="solutionWritePanel" class="vstack gap-2">
+                <div id="solutionMarkdownTools" class="d-flex flex-wrap gap-1" role="group" aria-label="Markdown formatting">
+                  <select id="solutionHeadingLevel" class="form-select form-select-sm w-auto" aria-label="Apply heading level">
+                    <option value="" selected>Heading</option>
+                    <option value="1">Heading 1</option>
+                    <option value="2">Heading 2</option>
+                    <option value="3">Heading 3</option>
+                    <option value="4">Heading 4</option>
+                    <option value="5">Heading 5</option>
+                    <option value="6">Heading 6</option>
+                  </select>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" data-markdown="bold">Bold</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" data-markdown="italic">Italic</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" data-markdown="link">Link</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" data-markdown="bullet">List</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" data-markdown="numbered">Numbered list</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" data-markdown="task">Task list</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" data-markdown="quote">Quote</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" data-markdown="code">Code block</button>
+                  <button type="button" class="btn btn-sm btn-outline-secondary" data-markdown="table">Table</button>
+                  <button id="solutionAddImage" type="button" class="btn btn-sm btn-outline-secondary">Add Image</button>
+                </div>
+                <label class="visually-hidden" for="solutionEditor">Solution Markdown</label>
+                <textarea id="solutionEditor" rows="12" class="form-control font-monospace"></textarea>
+              </div>
+              <p id="solutionPreviewStatus" class="small text-body-secondary mb-0" role="status" hidden></p>
+              <div id="solutionPreviewBody" class="kbn-markdown-preview border rounded p-3" aria-label="Rendered solution" tabindex="0" hidden></div>
+            </section>
+            <details id="solutionFlagsSection" class="border rounded p-2">
+              <summary class="fw-semibold">Flags</summary>
+              <div id="solutionFlagsEditor" class="vstack gap-2 mt-2"></div>
+              <div id="solutionFlagsMessage" class="small text-danger" role="status" aria-live="polite" aria-atomic="true"></div>
+            </details>
+            <div id="solutionMessage" class="small text-danger" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+          <dialog id="solutionImageDialog" class="kbn-image-dialog bg-body text-body border rounded shadow p-0" aria-labelledby="solutionImageDialogTitle">
+            <div class="p-3 border-bottom">
+              <h2 id="solutionImageDialogTitle" class="fs-5 mb-2">Add Image</h2>
+              <fieldset class="d-flex flex-wrap gap-3">
+                <legend class="visually-hidden">Image source</legend>
+                <label><input type="radio" class="form-check-input" name="solutionImageSource" value="upload" checked autofocus> Upload Image</label>
+                <label><input type="radio" class="form-check-input" name="solutionImageSource" value="library"> Image Library</label>
+              </fieldset>
+            </div>
+            <div class="p-3">
+              <div id="solutionImageUploadPanel">
+                <label for="solutionImageInput" class="form-label">Image file</label>
+                <input id="solutionImageInput" type="file" class="form-control" accept="image/png,image/jpeg,image/gif,image/webp" aria-describedby="solutionImageFormats">
+                <p id="solutionImageFormats" class="form-text mb-0">PNG, JPEG, GIF or WebP, up to 10 MB.</p>
+              </div>
+              <div id="solutionImageLibraryPanel" hidden>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                  <input id="solutionImageSearch" type="search" class="form-control flex-grow-1 w-auto" placeholder="Search filenames" aria-label="Search image filenames">
+                  <select id="solutionImageTopic" class="form-select w-auto" aria-label="Filter by main topic"><option value="">All topics</option></select>
+                </div>
+                <div id="solutionImageResults"></div>
+                <button id="solutionImageRetry" type="button" class="btn btn-outline-secondary btn-sm" hidden>Retry image library</button>
+              </div>
+              <p id="solutionImageStatus" class="small mt-2 mb-0" role="status"></p>
+              <div id="solutionImageSelection" class="mt-3" hidden>
+                <img id="solutionImagePreview" class="d-block rounded mb-3" alt="">
+                <label for="solutionImageAlt" class="form-label">Alternative text</label>
+                <input id="solutionImageAlt" type="text" class="form-control" maxlength="300" aria-describedby="solutionImageAltHelp">
+                <p id="solutionImageAltHelp" class="form-text mb-0">Describe the image or leave blank if it is decorative.</p>
+              </div>
+            </div>
+            <form method="dialog" class="d-flex justify-content-end gap-2 border-top p-3">
+              <button class="btn btn-outline-secondary" value="cancel">Cancel</button>
+              <button id="solutionImageInsert" class="btn btn-primary" type="button" disabled>Insert image</button>
+            </form>
+          </dialog>
+          <div class="modal-footer">
+            <button id="solutionSaveDraftBtn" class="btn btn-outline-secondary" type="button">Save Draft</button>
+            <button id="solutionDiscardDraftBtn" class="btn btn-outline-warning" type="button">Discard Draft</button>
+            <button id="solutionDownloadEditsBtn" class="btn btn-outline-secondary d-none" type="button">Download edits</button>
+            <button id="solutionBypassBtn" class="btn btn-outline-warning d-none" type="button">Publish without review</button>
+            <button id="solutionPublishBtn" class="btn btn-success" type="button">Submit for approval</button>
+            <button id="solutionCloseBtn" class="btn btn-outline-danger" type="button">Close</button>
+          </div>
+          <dialog id="unsavedModal" class="kbn-application-dialog text-body bg-body border rounded shadow" aria-labelledby="unsavedModalTitle" aria-describedby="unsavedDescription">
+            <div class="kbn-application-dialog-form">
+              <header class="border-bottom px-3 py-3">
+                <h2 id="unsavedModalTitle" class="h5 mb-0">Unsaved Changes</h2>
+              </header>
+              <div class="kbn-application-dialog-body px-3 py-3">
+                <p id="unsavedDescription" class="mb-0">Save draft before closing the solution editor?</p>
+                <div id="unsavedSaveMessage" class="small text-danger mt-2" role="status"></div>
+              </div>
+              <footer class="d-flex flex-wrap justify-content-end gap-2 border-top px-3 py-3">
+                <button id="unsavedCancelBtn" type="button" class="btn btn-outline-secondary" autofocus>Cancel</button>
+                <button id="unsavedDiscardBtn" type="button" class="btn btn-outline-warning">Discard</button>
+                <button id="unsavedSaveBtn" type="button" class="btn btn-primary">Save Draft</button>
+              </footer>
+            </div>
+          </dialog>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="solutionDraftChoiceModal" tabindex="-1" aria-hidden="true" aria-labelledby="solutionDraftChoiceModalTitle">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h1 id="solutionDraftChoiceModalTitle" class="modal-title fs-5">Draft Found</h1>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body vstack gap-2">
+            <div id="solutionDraftChoiceMessage" class="small"></div>
+            <div class="small text-secondary">Choose which version to load into the editor.</div>
+          </div>
+          <div class="modal-footer">
+            <button id="solutionDraftChoiceCancelBtn" type="button" class="btn btn-outline-secondary">Cancel</button>
+            <button id="solutionDraftChoicePublishedBtn" type="button" class="btn btn-outline-primary">Edit Published</button>
+            <button id="solutionDraftChoiceDraftBtn" type="button" class="btn btn-primary">Edit Latest Draft</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal fade" id="solutionReviewChoiceModal" tabindex="-1" aria-hidden="true" aria-labelledby="solutionReviewChoiceModalTitle">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h1 id="solutionReviewChoiceModalTitle" class="modal-title fs-5">Rejected Submission Found</h1>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body vstack gap-2">
+            <div id="solutionReviewChoiceMessage" class="small"></div>
+            <div class="small text-secondary">Choose which version to load into the editor.</div>
+          </div>
+          <div class="modal-footer">
+            <button id="solutionReviewChoiceCancelBtn" type="button" class="btn btn-outline-secondary">Cancel</button>
+            <button id="solutionReviewChoicePublishedBtn" type="button" class="btn btn-outline-primary">Edit Published Version</button>
+            <button id="solutionReviewChoiceRejectedBtn" type="button" class="btn btn-primary">Edit Rejected Version</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="mySubmissionsModal" tabindex="-1" aria-hidden="true" aria-labelledby="mySubmissionsModalTitle">
+      <div class="modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-lg-down">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h1 id="mySubmissionsModalTitle" class="modal-title fs-5">Submissions</h1>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body vstack gap-3">
+            <ul class="nav nav-tabs" id="mySubmissionsTabList" role="tablist">
+              <li class="nav-item" role="presentation">
+                <button
+                  class="nav-link active"
+                  id="my-submissions-tab"
+                  data-bs-toggle="tab"
+                  data-bs-target="#my-submissions-pane"
+                  type="button"
+                  role="tab"
+                  aria-controls="my-submissions-pane"
+                  aria-selected="true"
+                >
+                  My Submissions
+                </button>
+              </li>
+              <li id="reviewQueueTabWrap" class="nav-item d-none" role="presentation">
+                <button
+                  class="nav-link"
+                  id="review-queue-tab"
+                  data-bs-toggle="tab"
+                  data-bs-target="#review-queue-pane"
+                  type="button"
+                  role="tab"
+                  aria-controls="review-queue-pane"
+                  aria-selected="false"
+                >
+                  Review Queue
+                </button>
+              </li>
+            </ul>
+            <div class="tab-content pt-2">
+              <section
+                class="tab-pane fade show active vstack gap-2"
+                id="my-submissions-pane"
+                role="tabpanel"
+                aria-labelledby="my-submissions-tab"
+                tabindex="0"
+              >
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                  <div id="mySubmissionsSummary" class="small text-secondary">Loading submissions...</div>
+                  <button id="mySubmissionsRefreshBtn" type="button" class="btn btn-outline-secondary btn-sm">Refresh</button>
+                </div>
+                <div class="table-responsive border rounded">
+                  <table class="table table-sm align-middle mb-0">
+                    <thead>
+                      <tr>
+                        <th scope="col">Path</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Submitted</th>
+                        <th scope="col">Reviewed</th>
+                        <th scope="col">Reason</th>
+                        <th scope="col">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="mySubmissionsRows"></tbody>
+                  </table>
+                </div>
+              </section>
+              <section
+                class="tab-pane fade vstack gap-2"
+                id="review-queue-pane"
+                role="tabpanel"
+                aria-labelledby="review-queue-tab"
+                tabindex="0"
+              >
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                  <div id="reviewQueueSummary" class="small text-secondary" role="status">Pending reviews</div>
+                  <button id="reviewQueueRefreshBtn" type="button" class="btn btn-outline-secondary btn-sm">Refresh</button>
+                </div>
+                <div class="table-responsive border rounded">
+                  <table class="table table-sm align-middle mb-0">
+                    <thead>
+                      <tr>
+                        <th scope="col">Path</th>
+                        <th scope="col">Submitter</th>
+                        <th scope="col">Submitted</th>
+                        <th scope="col">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="reviewQueueRows"></tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+            <div id="mySubmissionsMessage" class="small text-danger" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal fade" id="submissionViewModal" tabindex="-1" aria-hidden="true" aria-labelledby="submissionViewModalTitle">
+      <div class="modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-lg-down">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h1 id="submissionViewModalTitle" class="modal-title fs-5">Submission Detail</h1>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body vstack gap-2">
+            <div id="submissionViewMeta" class="small text-secondary"></div>
+            <div id="submissionViewFlags" class="small"></div>
+            <div class="row g-2">
+              <div class="col-lg-6">
+                <div class="border rounded p-2">
+                  <div class="fw-semibold mb-2">Submitted Content</div>
+                  <div id="submissionViewSubmitted" class="kbn-submission-preview"></div>
+                </div>
+              </div>
+              <div class="col-lg-6">
+                <div class="border rounded p-2">
+                  <div class="fw-semibold mb-2">Published Content</div>
+                  <div id="submissionViewPublished" class="kbn-submission-preview"></div>
+                </div>
+              </div>
+            </div>
+            <div id="submissionViewMessage" class="small text-danger" role="status" aria-live="polite" aria-atomic="true"></div>
+          </div>
+          <div class="modal-footer">
+            <button id="submissionViewRejectBtn" type="button" class="btn btn-outline-danger d-none">Reject</button>
+            <button id="submissionViewApproveBtn" type="button" class="btn btn-success d-none">Approve and publish</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal fade" id="auditLogModal" tabindex="-1" aria-hidden="true" aria-labelledby="auditLogModalTitle">
+      <div class="modal-dialog modal-xl modal-dialog-scrollable modal-fullscreen-lg-down">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h1 id="auditLogModalTitle" class="modal-title fs-5">Audit Log</h1>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body vstack gap-3">
+            <div class="row g-2 align-items-end">
+              <div class="col-sm-6 col-md-3">
+                <label class="form-label form-label-sm" for="auditFilterActor">Actor</label>
+                <input id="auditFilterActor" class="form-control form-control-sm" type="text" />
+              </div>
+              <div class="col-sm-6 col-md-3">
+                <label class="form-label form-label-sm" for="auditFilterAction">Action</label>
+                <input id="auditFilterAction" class="form-control form-control-sm" type="text" />
+              </div>
+              <div class="col-sm-6 col-md-2">
+                <label class="form-label form-label-sm" for="auditFilterStatus">Status</label>
+                <select id="auditFilterStatus" class="form-select form-select-sm">
+                  <option value="">Any</option>
+                  <option value="success">success</option>
+                  <option value="failure">failure</option>
+                  <option value="denied">denied</option>
+                  <option value="skipped">skipped</option>
+                </select>
+              </div>
+              <div class="col-sm-6 col-md-2">
+                <label class="form-label form-label-sm" for="auditFilterFrom">From</label>
+                <input id="auditFilterFrom" class="form-control form-control-sm" type="date" />
+              </div>
+              <div class="col-sm-6 col-md-2">
+                <label class="form-label form-label-sm" for="auditFilterTo">To</label>
+                <input id="auditFilterTo" class="form-control form-control-sm" type="date" />
+              </div>
+              <div class="col-sm-6 col-md-8">
+                <label class="form-label form-label-sm" for="auditFilterQuery">Search</label>
+                <input id="auditFilterQuery" class="form-control form-control-sm" type="text" placeholder="Account ID, action, or available details" />
+              </div>
+              <div class="col-sm-6 col-md-4 d-flex gap-2 justify-content-md-end">
+                <button id="auditApplyBtn" type="button" class="btn btn-primary btn-sm">Apply</button>
+                <button id="auditResetBtn" type="button" class="btn btn-outline-secondary btn-sm">Reset</button>
+                <button id="auditExportBtn" type="button" class="btn btn-outline-primary btn-sm">Export redacted CSV</button>
+              </div>
+            </div>
+
+            <div id="auditModalMessage" class="small text-danger" role="status" aria-live="polite" aria-atomic="true"></div>
+            <div class="small text-secondary" id="auditSummary">Loading audit events...</div>
+
+            <div class="table-responsive border rounded">
+              <table class="table table-sm align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th scope="col">Time</th>
+                    <th scope="col">Actor</th>
+                    <th scope="col">Role</th>
+                    <th scope="col">Action</th>
+                    <th scope="col">Target</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Reason</th>
+                  </tr>
+                </thead>
+                <tbody id="auditRows"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="modal-footer d-flex justify-content-between">
+            <div class="small text-secondary" id="auditPaginationLabel" role="status"></div>
+            <div class="d-flex gap-2">
+              <button id="auditPrevBtn" type="button" class="btn btn-outline-secondary btn-sm">Previous</button>
+              <button id="auditNextBtn" type="button" class="btn btn-outline-secondary btn-sm">Next</button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script
+      src="/public/vendor/bootstrap/dist/js/bootstrap.bundle.min.js"
+    ></script>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,17 @@
+**
+!Dockerfile
+!.dockerignore
+!.npmrc
+!container-apt.sha256
+!package.json
+!package-lock.json
+!app.js
+!index.html
+!config.json.example
+!LICENSE
+!notices/
+!notices/**
+!public/
+!public/**
+!server/
+!server/**
