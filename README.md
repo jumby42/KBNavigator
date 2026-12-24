@@ -4,8 +4,10 @@ KB Navigator is a self-hosted knowledge base and guided troubleshooter. Teams ca
 
 ## Install on Linux x64
 
-- [Docker Compose](setup.md) is the recommended install. Use the Compose download and matching image listed in the release notes for the same version.
-- [Native Linux with systemd](native-linux.md) uses the versioned source download and installs dependencies online.
+Start at [GitHub Releases](https://github.com/jumby42/KBNavigator/releases) and choose the version you want to install.
+
+- [Docker Compose](setup.md) is the recommended path. It downloads the Compose file and starts the digest-pinned image for that release.
+- [Native Linux with systemd](native-linux.md) downloads the source archive for that release and installs dependencies online.
 
 See [Operating and reporting issues](docs/operations.md) for supported hosts, backup and update preparation, and where to report problems.
 

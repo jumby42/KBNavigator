@@ -1,43 +1,83 @@
 # Install KB Navigator on Linux with systemd
 
-This guide covers an online source install on Ubuntu 24.04 LTS, Linux x64. Use a regular administrator account with `sudo` and a local Linux filesystem. The app runs under a dedicated account and listens only on the installation computer.
+Use Ubuntu 24.04 LTS on Linux x64, a local Linux filesystem, and a regular administrator account with `sudo`. This installation downloads the source, Node.js, and locked npm dependencies. The app runs under a dedicated service account and listens on loopback. Run the commands in order in the same Bash terminal. Continue after each block succeeds.
 
-## Download and verify
+## 1. Check the host and install prerequisites
 
-Create a download folder. Save the versioned source archive and `SHA256SUMS` from the same GitHub Release in that folder.
+```bash
+uname -m
+cat /etc/os-release
+```
 
-In your download folder, install the tools and check the source archive. Enter the exact filename you downloaded.
+Look for `x86_64` and `VERSION_ID="24.04"`. This guide uses Ubuntu's systemd and standard account-management tools. On that platform, install the download and verification tools.
 
 ```bash
 sudo apt-get update &&
-sudo apt-get install -y ca-certificates curl gpgv openssl util-linux xz-utils
-read -r -p 'Source archive filename: ' SOURCE_ARCHIVE
-awk -v file="$SOURCE_ARCHIVE" '$2 == file { print }' SHA256SUMS | sha256sum --check
+sudo apt-get install ca-certificates coreutils curl gpgv openssl tar util-linux xz-utils
 ```
 
-Continue when the checksum check reports `OK` for your source archive. Get Node.js 24.22.3 for Linux x64, which includes npm 11.19.1. Verify the archive with the published Node.js release keys before extracting it. [Node.js binary verification](https://github.com/nodejs/node/blob/v24.22.3/README.md#verifying-binaries)
+Confirm the package installation when prompted and check that APT finishes without errors.
+
+## 2. Download and verify KB Navigator
+
+Pick a release from [GitHub Releases](https://github.com/jumby42/KBNavigator/releases). The commands select `v1.0.0`. For a different release, change `version` to its tag without the initial `v` and use the Node.js and npm versions specified by that release's native guide.
+
+```bash
+version=1.0.0
+download_dir="$HOME/kbnavigator-native-$version"
+assets="https://github.com/jumby42/KBNavigator/releases/download/v$version"
+SOURCE_ARCHIVE="kbnavigator-$version-source.tar.gz"
+
+mkdir -- "$download_dir" &&
+cd -- "$download_dir" &&
+curl -fSL -o "$SOURCE_ARCHIVE" "$assets/$SOURCE_ARCHIVE" &&
+curl -fSL -o SHA256SUMS "$assets/SHA256SUMS"
+```
+
+The named source archive and `SHA256SUMS` should now be in your download directory. If a download fails after the directory was created, stay in that directory and rerun the two `curl` commands after checking the tag.
+
+```bash
+checksum=$(awk -v file="$SOURCE_ARCHIVE" '$2 == file { print; count++ } END { if (count != 1) exit 1 }' SHA256SUMS) &&
+printf '%s\n' "$checksum" | sha256sum --check --strict
+```
+
+Continue only after `kbnavigator-1.0.0-source.tar.gz: OK` (or the matching filename for your release). If the entry is missing or verification fails, download both files again from the same release and repeat the check.
+
+## 3. Download and verify Node.js
+
+Get Node.js 24.22.3 for Linux x64, which includes npm 11.19.1. The block downloads the archive, the signed checksum list, and the Node.js release keyring. It verifies the signature before checking the archive. [Node.js binary verification](https://github.com/nodejs/node/blob/v24.22.3/README.md#verifying-binaries)
 
 ```bash
 node_dist=https://nodejs.org/dist/v24.22.3
 node_archive=node-v24.22.3-linux-x64.tar.xz
 (
   set -eu
-  curl -fsSLO "$node_dist/$node_archive"
-  curl -fsSLo node-checksums.asc "$node_dist/SHASUMS256.txt.asc"
-  curl -fsSLo node-release-keys.kbx https://github.com/nodejs/release-keys/raw/refs/heads/main/gpg/pubring.kbx
+  curl -fSL -o "$node_archive" "$node_dist/$node_archive"
+  curl -fSL -o node-checksums.asc "$node_dist/SHASUMS256.txt.asc"
+  curl -fSL -o node-release-keys.kbx https://github.com/nodejs/release-keys/raw/refs/heads/main/gpg/pubring.kbx
   gpgv --keyring ./node-release-keys.kbx --output node-checksums.txt node-checksums.asc
-  sha256sum --check --ignore-missing node-checksums.txt
+  checksum=$(awk -v file="$node_archive" '$2 == file { print; count++ } END { if (count != 1) exit 1 }' node-checksums.txt)
+  printf '%s\n' "$checksum" | sha256sum --check --strict
 )
 ```
 
-## Install the app
+Expect a good signature from `gpgv` and `node-v24.22.3-linux-x64.tar.xz: OK`. If either check fails, resolve the download or verification error before extracting the archive.
 
-Choose a new absolute directory outside your home directory, under an existing system directory such as `/opt`. Use a path with letters, digits, dots, hyphens, underscores and slashes. Replace the example path below. Keep the same terminal open until setup is complete.
+## 4. Install the app
 
-The commands below are for a fresh installation. Stop if an existing `kbnavigator` service or account already uses this computer.
+Use `/opt/kbnavigator` for this fresh installation. Check for an existing service, service account, group or directory before installing. Expect `not-found` on the first line and no other output. If an installation or conflicting account already exists, stop here.
 
 ```bash
-INSTALL_ROOT=/path/to/your/install
+INSTALL_ROOT=/opt/kbnavigator
+systemctl show -p LoadState --value kbnavigator.service
+getent passwd kbnavigator || true
+getent group kbnavigator || true
+ls -ld -- "$INSTALL_ROOT" /etc/systemd/system/kbnavigator.service 2>/dev/null || true
+```
+
+From the download directory, run the following block. npm runs as your regular account. Expect `v24.22.3`, `11.19.1`, and a completed `npm ci` with no install error.
+
+```bash
 (
   set -eu
   umask 022
@@ -52,6 +92,8 @@ INSTALL_ROOT=/path/to/your/install
     cd source
     umask 022
     export PATH="$INSTALL_ROOT/node/bin:$PATH"
+    node --version
+    npm --version
     test "$(node --version)" = v24.22.3
     test "$(npm --version)" = 11.19.1
     npm ci --omit=dev --ignore-scripts
@@ -64,9 +106,9 @@ INSTALL_ROOT=/path/to/your/install
 
 The app and Node files belong to root. The service account can write to `data/`, including the SQLite database and attachments under `data/.kbn-persistence/`. Keep that directory when replacing app files. The service configuration and session secret live in the separate root-only `kbnavigator.env` file.
 
-## Configure and start the service
+## 5. Configure and start the service
 
-Run this block in the same terminal. It generates the secret without printing it and refuses to overwrite the environment or service file.
+Run this block in the same terminal. It generates the secret without printing it and refuses to overwrite the environment or service file. Expect `active (running)` in the service status.
 
 ```bash
 (
@@ -125,14 +167,44 @@ sudo systemctl status kbnavigator --no-pager
 )
 ```
 
-Open **http://127.0.0.1:3000** in a browser on this computer. The app may take a moment to start before **Setup Owner** appears.
+Check that the app is ready.
 
-## Create the Owner account
+```bash
+curl -fsS --retry 10 --retry-connrefused --retry-delay 2 --max-time 5 \
+  http://127.0.0.1:3000/api/ready
+```
 
-1. Open **Setup Owner** in your browser. Return to your private terminal on the installation computer. If it is a new terminal, set `INSTALL_ROOT` to the absolute directory you chose.
+Expect `{"ready":true}`. If the check fails, run `sudo journalctl -u kbnavigator -n 50 --no-pager` on the Ubuntu host, resolve the startup error, and repeat the check. Readiness can succeed before the Owner account exists.
+
+## 6. Open the app and create the Owner account
+
+- **Linux desktop or VM with a desktop:** Open **http://127.0.0.1:3000** in a browser inside that desktop or VM and skip the SSH steps.
+- **Headless VM or server:** Use SSH on a trusted network and keep port 22 off the public internet. If you already have a working SSH login, skip the server setup. On a fresh Ubuntu 24.04 host, use the server or VM console. Install OpenSSH only if `openssh-server` is missing, then enable the listener if SSH is inactive.
+
+  ```bash
+  (
+    set -e
+    if [[ $(dpkg-query -W -f='${db:Status-Status}' openssh-server 2>/dev/null) != installed ]]; then
+      sudo apt update
+      sudo apt install openssh-server
+    fi
+    systemctl is-active --quiet ssh.socket ssh.service || sudo systemctl enable --now ssh.socket
+  )
+  ```
+
+  On the host, run `whoami` as the regular account you will use for SSH and `hostname -I` to list its IP addresses. Use the address reachable from the computer running your browser. On that computer, open a terminal with an SSH client. Replace `ubuntu` with your username and `server.example.com` with the reachable address or hostname.
+
+  ```bash
+  ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:3000:127.0.0.1:3000 ubuntu@server.example.com
+  ```
+
+  After SSH connects, the command stays running without opening a remote shell. Open **http://127.0.0.1:3000** on your browser computer. If local port 3000 is busy, change the first port to 3001 and open **http://127.0.0.1:3001**. Keep the tunnel open while using the app, then press Ctrl+C in the tunnel terminal.
+
+1. Wait for **Setup Owner** in your browser. Return to your private terminal on the Ubuntu host.
 2. Stop the service so the account tool can use the data directory. The tool writes one code to a file readable only by the service account and root. The block starts the service again even if the tool reports an error. Continue to the form after the command succeeds.
 
    ```bash
+   INSTALL_ROOT=/opt/kbnavigator
    sudo systemctl stop kbnavigator && (
      issue_status=0
      sudo systemd-run --wait --pipe --collect --uid=kbnavigator --gid=kbnavigator \
@@ -143,7 +215,13 @@ Open **http://127.0.0.1:3000** in a browser on this computer. The app may take a
    )
    ```
 
-3. Run `sudo cat "$INSTALL_ROOT/data/owner-setup.json"` in your private terminal. Paste only the value inside the `token` quotes into the Setup Owner form. Enter your new username and password, create the account, then sign in.
+3. Expect the tool to report that it wrote a temporary credential. Display the file only in your private terminal.
+
+   ```bash
+   sudo cat "$INSTALL_ROOT/data/owner-setup.json"
+   ```
+
+   Paste only the value inside the `token` quotes into **Setup Owner**, enter your new username and password, and create the account. Sign in with those credentials. The knowledge base home page confirms sign-in succeeded.
 4. Delete the private file with `sudo rm -- "$INSTALL_ROOT/data/owner-setup.json"`. The code works once and expires after 15 minutes. If it expires before use, delete the old file and repeat from step 2. Keep the code out of logs, messages and screenshots.
 
 ## Operate the service
@@ -160,4 +238,11 @@ The app logs also live in `data/logs/`. Use **Settings → Backup Manager** to d
 
 For compatible formats, update preparation, and recovery, see **Backups and updates** in `docs/operations.md` in the source archive.
 
-For remote access, follow the [HTTPS proxy guidance](setup.md#optional-https-access). Point the proxy at the existing loopback listener. With a single trusted proxy, add `TRUST_PROXY=true` to `kbnavigator.env` and restart the service. Keep `BIND_HOST=127.0.0.1`.
+For remote access, follow the [HTTPS proxy guidance](setup.md#optional-https-access). Point the proxy at the existing loopback listener. Keep `BIND_HOST=127.0.0.1`. With a single trusted proxy, enable forwarded headers and restart the service from the Ubuntu host.
+
+```bash
+printf '\nTRUST_PROXY=true\n' | sudo tee -a /opt/kbnavigator/kbnavigator.env >/dev/null &&
+sudo systemctl restart kbnavigator
+```
+
+Open the proxy's HTTPS address and verify that you can sign in.
